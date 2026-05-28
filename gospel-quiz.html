@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Qual Acervo Gospel é Perfeito pra Você?</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --sky1:#0a0a1a;
+  --sky2:#0d1035;
+  --sky3:#1a1060;
+  --sky4:#2d1b8e;
+  --gold:#f0c040;
+  --gold2:#ffe080;
+  --gold3:#ffd700;
+  --violet:#7c3aed;
+  --violet2:#a855f7;
+  --rose:#f43f5e;
+  --cloud:#e8e4f8;
+  --white:#ffffff;
+  --glow:rgba(240,192,64,0.4);
+}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Crimson Pro',serif;
+  background:var(--sky1);
+  color:var(--white);
+  min-height:100vh;
+  overflow-x:hidden;
+  cursor:default;
+}
+
+/* CANVAS ESTRELAS */
+#stars-canvas{position:fixed;inset:0;z-index:0;pointer-events:none}
+
+/* NUVENS */
+.clouds{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+.cloud{position:absolute;border-radius:50%;filter:blur(60px);opacity:0.07;animation:drift linear infinite}
+.c1{width:600px;height:300px;background:radial-gradient(#7c3aed,transparent);top:10%;left:-10%;animation-duration:40s}
+.c2{width:800px;height:400px;background:radial-gradient(#2d1b8e,transparent);top:40%;right:-15%;animation-duration:55s;animation-delay:-20s}
+.c3{width:500px;height:250px;background:radial-gradient(#f0c040,transparent);bottom:10%;left:20%;animation-duration:35s;animation-delay:-10s;opacity:0.05}
+@keyframes drift{from{transform:translateX(-100px)}to{transform:translateX(100px)}}
+
+/* RAIOS DE LUZ */
+.light-rays{
+  position:fixed;top:-20%;left:50%;transform:translateX(-50%);
+  width:200vw;height:140vh;z-index:1;pointer-events:none;
+  background:conic-gradient(from 265deg at 50% 0%,
+    transparent 0deg,rgba(240,192,64,0.04) 5deg,transparent 10deg,
+    rgba(240,192,64,0.03) 18deg,transparent 23deg,
+    rgba(160,120,255,0.04) 30deg,transparent 35deg,
+    rgba(240,192,64,0.05) 42deg,transparent 47deg,transparent 360deg);
+  animation:rays-rotate 30s linear infinite;
+}
+@keyframes rays-rotate{from{transform:translateX(-50%) rotate(0deg)}to{transform:translateX(-50%) rotate(360deg)}}
+
+/* MUSIC PLAYER WIDGET */
+#music-player{
+  position:fixed;bottom:24px;right:24px;z-index:100;
+  display:flex;align-items:center;gap:12px;
+  background:rgba(10,10,26,0.85);
+  border:1px solid rgba(240,192,64,0.35);
+  border-radius:100px;
+  padding:10px 20px 10px 14px;
+  backdrop-filter:blur(20px);
+  box-shadow:0 8px 40px rgba(0,0,0,0.5),0 0 30px rgba(240,192,64,0.1);
+  cursor:pointer;
+  transition:all 0.3s ease;
+  max-width:calc(100vw - 48px);
+}
+#music-player:hover{
+  border-color:rgba(240,192,64,0.6);
+  box-shadow:0 8px 40px rgba(0,0,0,0.5),0 0 40px rgba(240,192,64,0.2);
+  transform:translateY(-2px);
+}
+#play-btn{
+  width:36px;height:36px;border-radius:50%;flex-shrink:0;
+  background:linear-gradient(135deg,var(--gold3),#e8a800);
+  border:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  font-size:0.9rem;
+  box-shadow:0 0 16px rgba(240,192,64,0.5);
+  transition:all 0.2s;
+}
+#play-btn:hover{transform:scale(1.1)}
+.player-info{display:flex;flex-direction:column;gap:1px;min-width:0}
+.player-title{
+  font-family:'Cinzel',serif;font-size:0.65rem;
+  letter-spacing:0.12em;color:var(--gold2);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  max-width:160px;
+}
+.player-sub{font-size:0.6rem;color:rgba(232,228,248,0.4);letter-spacing:0.05em}
+.player-bars{display:flex;align-items:flex-end;gap:2px;height:18px}
+.bar{
+  width:3px;background:var(--gold);border-radius:2px;
+  animation:bar-dance 0.8s ease-in-out infinite;
+  transform-origin:bottom;
+}
+.bar:nth-child(1){height:6px;animation-delay:0s}
+.bar:nth-child(2){height:12px;animation-delay:0.15s}
+.bar:nth-child(3){height:18px;animation-delay:0.3s}
+.bar:nth-child(4){height:10px;animation-delay:0.45s}
+.bar:nth-child(5){height:14px;animation-delay:0.6s}
+@keyframes bar-dance{
+  0%,100%{transform:scaleY(0.3)}
+  50%{transform:scaleY(1)}
+}
+.player-bars.paused .bar{animation-play-state:paused;transform:scaleY(0.3)}
+
+/* WRAPPER */
+#app{position:relative;z-index:10;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:0 20px 120px}
+
+/* INTRO */
+#screen-intro{
+  width:100%;max-width:780px;min-height:100vh;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:60px 0 40px;
+}
+.halo{width:180px;height:180px;position:relative;margin-bottom:2rem}
+.halo-ring{
+  position:absolute;inset:0;border-radius:50%;
+  border:2px solid rgba(240,192,64,0.5);
+  animation:halo-pulse 3s ease-in-out infinite;
+}
+.halo-ring:nth-child(2){inset:-16px;border-color:rgba(240,192,64,0.25);animation-delay:0.5s;animation-duration:3.5s}
+.halo-ring:nth-child(3){inset:-32px;border-color:rgba(240,192,64,0.1);animation-delay:1s;animation-duration:4s}
+.halo-inner{
+  position:absolute;inset:0;border-radius:50%;
+  background:radial-gradient(circle at 40% 35%,#f0c040 0%,#c8861a 45%,#7c3aed 100%);
+  display:flex;align-items:center;justify-content:center;font-size:4.5rem;
+  box-shadow:0 0 60px rgba(240,192,64,0.6),0 0 120px rgba(124,58,237,0.4);
+}
+@keyframes halo-pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.08);opacity:0.7}}
+.intro-eyebrow{font-family:'Cinzel',serif;font-size:0.68rem;letter-spacing:0.35em;text-transform:uppercase;color:var(--gold);margin-bottom:1.2rem;opacity:0.85}
+.intro-title{
+  font-family:'Cinzel',serif;font-size:clamp(2rem,6vw,4rem);font-weight:900;line-height:1.1;
+  background:linear-gradient(135deg,#fff 0%,var(--gold2) 50%,var(--violet2) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  margin-bottom:1.5rem;
+}
+.intro-sub{font-size:clamp(1rem,2.5vw,1.25rem);font-weight:300;color:rgba(232,228,248,0.8);max-width:560px;line-height:1.8;margin-bottom:0.5rem}
+.intro-sub strong{color:var(--gold2);font-weight:600}
+.stats-row{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;margin:2rem 0 2.5rem}
+.stat-pill{
+  background:rgba(255,255,255,0.06);border:1px solid rgba(240,192,64,0.3);border-radius:100px;
+  padding:10px 22px;font-family:'Cinzel',serif;font-size:0.78rem;color:var(--gold2);letter-spacing:0.08em;backdrop-filter:blur(8px);
+}
+.btn-start{
+  display:inline-flex;align-items:center;gap:12px;
+  background:linear-gradient(135deg,var(--gold3) 0%,#e8a800 50%,var(--gold3) 100%);
+  background-size:200% 100%;color:#1a0a00;
+  font-family:'Cinzel',serif;font-size:1rem;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;
+  padding:20px 52px;border-radius:100px;border:none;cursor:pointer;
+  box-shadow:0 0 40px rgba(240,192,64,0.5),0 4px 24px rgba(0,0,0,0.4);
+  transition:all 0.35s ease;animation:btn-glow 2.5s ease-in-out infinite;
+}
+.btn-start:hover{background-position:right center;transform:translateY(-4px) scale(1.03);box-shadow:0 0 70px rgba(240,192,64,0.7),0 8px 32px rgba(0,0,0,0.5)}
+@keyframes btn-glow{
+  0%,100%{box-shadow:0 0 40px rgba(240,192,64,0.5),0 4px 24px rgba(0,0,0,0.4)}
+  50%{box-shadow:0 0 70px rgba(240,192,64,0.75),0 4px 32px rgba(0,0,0,0.5)}
+}
+.intro-verse{margin-top:2.5rem;font-style:italic;font-size:0.88rem;color:rgba(232,228,248,0.4);max-width:420px;line-height:1.7}
+
+/* QUIZ */
+#screen-quiz{display:none;width:100%;max-width:720px;padding-top:60px}
+.progress-wrap{margin-bottom:2.5rem;text-align:center}
+.progress-label{font-family:'Cinzel',serif;font-size:0.7rem;letter-spacing:0.3em;color:var(--gold);opacity:0.7;margin-bottom:0.75rem}
+.progress-track{height:4px;background:rgba(255,255,255,0.08);border-radius:100px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--violet2),var(--gold));border-radius:100px;transition:width 0.6s cubic-bezier(0.4,0,0.2,1);box-shadow:0 0 12px var(--gold)}
+.progress-steps{display:flex;justify-content:space-between;margin-top:0.75rem}
+.step-dot{
+  width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,0.15);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Cinzel',serif;font-size:0.6rem;color:rgba(255,255,255,0.3);
+  transition:all 0.4s ease;background:rgba(255,255,255,0.03);
+}
+.step-dot.done{background:linear-gradient(135deg,var(--violet),var(--violet2));border-color:var(--violet2);color:white;box-shadow:0 0 16px rgba(168,85,247,0.6)}
+.step-dot.active{background:linear-gradient(135deg,var(--gold3),var(--gold));border-color:var(--gold2);color:#1a0a00;font-weight:700;box-shadow:0 0 20px rgba(240,192,64,0.7);transform:scale(1.2)}
+.q-card{
+  background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:24px;
+  padding:48px 44px;backdrop-filter:blur(20px);
+  box-shadow:0 24px 80px rgba(0,0,0,0.5),inset 0 1px 0 rgba(255,255,255,0.08);
+  animation:card-in 0.5s cubic-bezier(0.34,1.56,0.64,1) both;
+}
+@keyframes card-in{from{opacity:0;transform:translateY(40px) scale(0.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+.q-number{font-family:'Cinzel',serif;font-size:0.65rem;letter-spacing:0.4em;text-transform:uppercase;color:var(--violet2);margin-bottom:1rem}
+.q-text{font-family:'Cinzel',serif;font-size:clamp(1.1rem,3vw,1.5rem);font-weight:600;line-height:1.4;color:var(--white);margin-bottom:2rem}
+.options{display:flex;flex-direction:column;gap:14px}
+.option-btn{
+  display:flex;align-items:center;gap:18px;
+  background:rgba(255,255,255,0.04);border:1.5px solid rgba(255,255,255,0.1);border-radius:16px;
+  padding:18px 22px;cursor:pointer;transition:all 0.3s ease;
+  text-align:left;color:var(--white);font-family:'Crimson Pro',serif;font-size:1.05rem;line-height:1.4;
+  position:relative;overflow:hidden;
+}
+.option-btn::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(124,58,237,0.15),rgba(240,192,64,0.08));opacity:0;transition:opacity 0.3s}
+.option-btn:hover{border-color:rgba(168,85,247,0.5);transform:translateX(6px);box-shadow:0 4px 24px rgba(124,58,237,0.2),-4px 0 0 var(--violet2)}
+.option-btn:hover::before{opacity:1}
+.option-btn.selected{border-color:var(--gold);background:rgba(240,192,64,0.1);box-shadow:0 4px 32px rgba(240,192,64,0.3),-4px 0 0 var(--gold);transform:translateX(6px)}
+.option-btn.selected::before{opacity:1;background:linear-gradient(135deg,rgba(240,192,64,0.12),rgba(240,192,64,0.04))}
+.option-letter{
+  width:38px;height:38px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Cinzel',serif;font-size:0.8rem;font-weight:700;
+  background:rgba(255,255,255,0.07);border:1.5px solid rgba(255,255,255,0.15);transition:all 0.3s;
+}
+.option-btn.selected .option-letter{background:var(--gold3);color:#1a0a00;border-color:var(--gold3);box-shadow:0 0 16px rgba(240,192,64,0.6)}
+.option-text{flex:1}
+.btn-next{
+  width:100%;margin-top:2rem;
+  background:linear-gradient(135deg,var(--violet) 0%,var(--violet2) 50%,var(--violet) 100%);
+  background-size:200% 100%;color:white;
+  font-family:'Cinzel',serif;font-size:0.9rem;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;
+  padding:18px;border-radius:100px;border:none;cursor:pointer;
+  box-shadow:0 8px 32px rgba(124,58,237,0.4);transition:all 0.35s ease;
+  opacity:0;transform:translateY(10px);pointer-events:none;
+}
+.btn-next.visible{opacity:1;transform:translateY(0);pointer-events:all}
+.btn-next:hover{background-position:right center;transform:translateY(-3px);box-shadow:0 12px 40px rgba(124,58,237,0.6)}
+
+/* PARTICLES */
+.particle{position:absolute;width:6px;height:6px;border-radius:50%;pointer-events:none;animation:particle-fly 0.8s ease-out forwards}
+@keyframes particle-fly{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--tx),var(--ty)) scale(0)}}
+
+/* RESULT */
+#screen-result{display:none;width:100%;max-width:720px;padding-top:60px;text-align:center}
+.result-aura{width:200px;height:200px;margin:0 auto 2.5rem;position:relative}
+.result-aura-ring{position:absolute;inset:0;border-radius:50%;animation:halo-pulse 2.5s ease-in-out infinite}
+.result-aura-ring:nth-child(1){border:2px solid rgba(240,192,64,0.7);box-shadow:0 0 30px rgba(240,192,64,0.3)}
+.result-aura-ring:nth-child(2){inset:-18px;border:1.5px solid rgba(240,192,64,0.3);animation-delay:.4s}
+.result-aura-ring:nth-child(3){inset:-36px;border:1px solid rgba(168,85,247,0.2);animation-delay:.8s}
+.result-aura-icon{
+  position:absolute;inset:0;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,var(--gold2),#a36b00 60%,var(--sky3));
+  display:flex;align-items:center;justify-content:center;font-size:5rem;
+  box-shadow:0 0 80px rgba(240,192,64,0.6);
+}
+.result-badge{
+  display:inline-block;background:linear-gradient(135deg,var(--gold3),var(--gold));color:#1a0a00;
+  font-family:'Cinzel',serif;font-size:0.7rem;font-weight:700;letter-spacing:0.3em;text-transform:uppercase;
+  padding:8px 24px;border-radius:100px;margin-bottom:1.5rem;box-shadow:0 4px 24px rgba(240,192,64,0.4);
+}
+.result-title{
+  font-family:'Cinzel',serif;font-size:clamp(1.6rem,4vw,2.8rem);font-weight:900;line-height:1.2;
+  background:linear-gradient(135deg,#fff,var(--gold2),var(--violet2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:1.5rem;
+}
+.result-body{font-size:1.1rem;font-weight:300;color:rgba(232,228,248,0.85);line-height:1.9;max-width:580px;margin:0 auto 2rem}
+.result-body strong{color:var(--gold2);font-weight:600}
+.result-body em{color:var(--violet2);font-style:normal;font-weight:600}
+.score-section{
+  background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:20px;
+  padding:32px;margin:2rem 0;backdrop-filter:blur(12px);
+}
+.score-label{font-family:'Cinzel',serif;font-size:0.72rem;letter-spacing:0.25em;color:var(--gold);opacity:0.8;margin-bottom:1.5rem;text-transform:uppercase}
+.score-bars{display:flex;flex-direction:column;gap:14px}
+.score-bar-row{display:flex;align-items:center;gap:14px}
+.score-bar-name{font-family:'Cinzel',serif;font-size:0.72rem;color:rgba(255,255,255,0.6);width:130px;text-align:right;flex-shrink:0}
+.score-bar-track{flex:1;height:8px;background:rgba(255,255,255,0.07);border-radius:100px;overflow:hidden}
+.score-bar-fill{height:100%;border-radius:100px;width:0;transition:width 1.2s cubic-bezier(0.4,0,0.2,1)}
+.fill-gold{background:linear-gradient(90deg,var(--gold3),var(--gold2));box-shadow:0 0 8px rgba(240,192,64,0.5)}
+.fill-violet{background:linear-gradient(90deg,var(--violet),var(--violet2));box-shadow:0 0 8px rgba(168,85,247,0.5)}
+.fill-rose{background:linear-gradient(90deg,#e11d48,var(--rose));box-shadow:0 0 8px rgba(244,63,94,0.5)}
+.score-bar-pct{font-family:'Cinzel',serif;font-size:0.72rem;color:rgba(255,255,255,0.5);width:36px;flex-shrink:0}
+.offer-card{
+  background:linear-gradient(135deg,rgba(45,27,142,0.4),rgba(124,58,237,0.2));
+  border:1.5px solid rgba(240,192,64,0.4);border-radius:24px;padding:40px 36px;margin:2rem 0;
+  box-shadow:0 16px 64px rgba(0,0,0,0.4),0 0 80px rgba(124,58,237,0.15);position:relative;overflow:hidden;
+}
+.offer-card::before{
+  content:'';position:absolute;top:-60px;right:-60px;width:240px;height:240px;border-radius:50%;
+  background:radial-gradient(circle,rgba(240,192,64,0.12),transparent 70%);
+}
+.offer-includes{display:flex;flex-direction:column;gap:10px;margin:1.5rem 0 2rem;text-align:left}
+.offer-item{display:flex;align-items:center;gap:12px;font-size:1rem;color:rgba(232,228,248,0.85)}
+.offer-item-icon{font-size:1.1rem}
+.price-tag{display:flex;align-items:baseline;justify-content:center;gap:12px;margin:1.5rem 0}
+.price-old{font-family:'Cinzel',serif;font-size:1rem;color:rgba(255,255,255,0.3);text-decoration:line-through}
+.price-new{font-family:'Cinzel',serif;font-size:3.5rem;font-weight:900;color:var(--gold2);text-shadow:0 0 30px rgba(240,192,64,0.5)}
+.price-period{font-size:0.9rem;color:rgba(232,228,248,0.5)}
+.urgency-bar{
+  background:rgba(244,63,94,0.15);border:1px solid rgba(244,63,94,0.3);border-radius:12px;
+  padding:12px 20px;margin-bottom:1.5rem;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  font-family:'Cinzel',serif;font-size:0.75rem;color:#fda4af;letter-spacing:0.1em;
+  animation:urgency-pulse 2s ease-in-out infinite;
+}
+@keyframes urgency-pulse{0%,100%{box-shadow:0 0 0 rgba(244,63,94,0)}50%{box-shadow:0 0 20px rgba(244,63,94,0.2)}}
+.btn-cta{
+  display:block;width:100%;
+  background:linear-gradient(135deg,var(--gold3) 0%,#e8a800 40%,var(--gold3) 100%);
+  background-size:200% 100%;color:#1a0a00;
+  font-family:'Cinzel',serif;font-size:1.05rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;
+  padding:22px 40px;border-radius:100px;border:none;cursor:pointer;text-decoration:none;
+  box-shadow:0 8px 48px rgba(240,192,64,0.5);transition:all 0.35s ease;animation:btn-glow 2.5s ease-in-out infinite;
+}
+.btn-cta:hover{background-position:right center;transform:translateY(-4px);box-shadow:0 16px 60px rgba(240,192,64,0.7)}
+.btn-security{margin-top:1rem;font-size:0.8rem;color:rgba(232,228,248,0.4)}
+.btn-guarantee{margin-top:0.4rem;font-size:0.82rem;color:var(--gold);font-style:italic}
+.final-verse{margin-top:3rem;font-style:italic;font-size:0.9rem;color:rgba(232,228,248,0.3);line-height:1.8}
+
+/* FLOATING NOTES */
+.music-note{position:fixed;pointer-events:none;z-index:2;font-size:1.5rem;opacity:0;animation:note-rise linear forwards}
+@keyframes note-rise{0%{opacity:0;transform:translateY(0) rotate(0deg)}15%{opacity:0.7}85%{opacity:0.4}100%{opacity:0;transform:translateY(-120vh) rotate(360deg)}}
+
+/* TRANSITIONS */
+.screen{transition:opacity 0.4s ease,transform 0.4s ease}
+.screen.hiding{opacity:0;transform:translateY(-20px);pointer-events:none}
+.screen.entering{animation:card-in 0.5s cubic-bezier(0.34,1.56,0.64,1) both}
+
+@media(max-width:600px){
+  .q-card{padding:32px 24px}
+  .offer-card{padding:28px 22px}
+  .halo{width:140px;height:140px}
+  .halo-inner{font-size:3.5rem}
+  .stats-row{gap:10px}
+  .stat-pill{font-size:0.7rem;padding:8px 16px}
+  #music-player{bottom:16px;right:16px;padding:8px 16px 8px 10px}
+  .player-title{max-width:110px}
+}
+</style>
+</head>
+<body>
+
+<canvas id="stars-canvas"></canvas>
+<div class="clouds"><div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div></div>
+<div class="light-rays"></div>
+
+<!-- MUSIC PLAYER -->
+<div id="music-player" onclick="toggleMusic()">
+  <button id="play-btn" aria-label="Tocar música">▶</button>
+  <div class="player-info">
+    <div class="player-title">Louvor ao Altíssimo</div>
+    <div class="player-sub">Acervo Gospel</div>
+  </div>
+  <div class="player-bars paused" id="player-bars">
+    <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+    <div class="bar"></div><div class="bar"></div>
+  </div>
+</div>
+
+<audio id="bg-audio" loop preload="none">
+  <source src="https://files.catbox.moe/25yn1m.mp3" type="audio/mpeg"/>
+</audio>
+
+<div id="app">
+
+  <!-- INTRO -->
+  <section id="screen-intro" class="screen">
+    <div class="halo">
+      <div class="halo-ring"></div><div class="halo-ring"></div><div class="halo-ring"></div>
+      <div class="halo-inner">🎶</div>
+    </div>
+    <p class="intro-eyebrow">✦ Descubra em 2 minutos ✦</p>
+    <h1 class="intro-title">Qual Acervo Gospel<br/>é Perfeito pra Você?</h1>
+    <p class="intro-sub">Responda <strong>5 perguntas rápidas</strong> e descubra qual coleção de músicas foi criada especialmente para o seu perfil de louvor.</p>
+    <div class="stats-row">
+      <div class="stat-pill">🎵 +10.000 Músicas</div>
+      <div class="stat-pill">✝ Hinos Antigos</div>
+      <div class="stat-pill">🌟 Lançamentos 2026</div>
+      <div class="stat-pill">👶 Músicas Infantis</div>
+    </div>
+    <button class="btn-start" onclick="startQuiz()">
+      <span>✦</span> Descobrir Meu Acervo <span>✦</span>
+    </button>
+    <p class="intro-verse">
+      "Cantai ao Senhor um cântico novo,<br/>cantai ao Senhor todos os da terra."<br/>Salmos 96:1
+    </p>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="screen-quiz" class="screen">
+    <div class="progress-wrap">
+      <div class="progress-label">Pergunta <span id="q-current">1</span> de 5</div>
+      <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:20%"></div></div>
+      <div class="progress-steps">
+        <div class="step-dot active" id="dot-1">1</div>
+        <div class="step-dot" id="dot-2">2</div>
+        <div class="step-dot" id="dot-3">3</div>
+        <div class="step-dot" id="dot-4">4</div>
+        <div class="step-dot" id="dot-5">5</div>
+      </div>
+    </div>
+    <div class="q-card" id="q-card">
+      <div class="q-number" id="q-number">PERGUNTA 01</div>
+      <div class="q-text" id="q-text"></div>
+      <div class="options" id="options-list"></div>
+      <button class="btn-next" id="btn-next" onclick="nextQuestion()">Próxima Pergunta →</button>
+    </div>
+  </section>
+
+  <!-- RESULT -->
+  <section id="screen-result" class="screen">
+    <div class="result-aura">
+      <div class="result-aura-ring"></div><div class="result-aura-ring"></div><div class="result-aura-ring"></div>
+      <div class="result-aura-icon" id="result-icon">🙌</div>
+    </div>
+    <div class="result-badge" id="result-badge">Diagnóstico Pronto</div>
+    <h2 class="result-title" id="result-title"></h2>
+    <p class="result-body" id="result-body"></p>
+    <div class="score-section">
+      <div class="score-label">✦ Seu Perfil de Louvor ✦</div>
+      <div class="score-bars" id="score-bars"></div>
+    </div>
+    <div class="offer-card">
+      <div class="result-badge" style="margin-bottom:0.5rem">🎶 Acervo Ideal para Você</div>
+      <h3 style="font-family:'Cinzel',serif;font-size:1.5rem;margin:0.5rem 0 0.25rem;color:var(--gold2)">Acervo Gospel Completo</h3>
+      <p style="font-size:0.9rem;color:rgba(232,228,248,0.55);margin-bottom:0.5rem">+10.000 músicas organizadas no Google Drive</p>
+      <div class="offer-includes" id="offer-includes"></div>
+      <div class="price-tag">
+        <span class="price-old">R$ 97,00</span>
+        <span class="price-new">R$ 27</span>
+        <span class="price-period">,00</span>
+      </div>
+      <div class="urgency-bar">⏳ <span id="urgency-text">Oferta por tempo limitado</span></div>
+      <a href="SEU_LINK_DE_PAGAMENTO_AQUI" class="btn-cta" id="btn-cta" onclick="playCtaSound()">🙏 Quero Meu Acervo Agora</a>
+      <p class="btn-security">🔒 Pagamento 100% seguro · Acesso imediato</p>
+      <p class="btn-guarantee">Garantia de 7 dias sem risco nenhum</p>
+    </div>
+    <p class="final-verse">"Louvai o Senhor, porque é bom cantar louvores ao nosso Deus."<br/>Salmos 147:1</p>
+  </section>
+
+</div>
+
+<script>
+// ══ STARS ══
+(function(){
+  const c=document.getElementById('stars-canvas'),ctx=c.getContext('2d');let stars=[];
+  function resize(){c.width=innerWidth;c.height=innerHeight;init()}
+  function init(){stars=[];const n=Math.floor((c.width*c.height)/2800);for(let i=0;i<n;i++)stars.push({x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*1.5+0.2,speed:Math.random()*0.006+0.002,phase:Math.random()*Math.PI*2})}
+  function draw(){ctx.clearRect(0,0,c.width,c.height);const t=Date.now()*0.001;stars.forEach(s=>{const a=0.25+0.55*Math.sin(t*s.speed*10+s.phase);ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fillStyle=`rgba(255,245,220,${a})`;ctx.fill()});requestAnimationFrame(draw)}
+  addEventListener('resize',resize);resize();draw();
+})();
+
+// ══ WEB AUDIO CONTEXT ══
+let audioCtx=null;
+function getAudioCtx(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();return audioCtx}
+
+// ══ SOUND HELPERS ══
+// Conforting chime — seleção de resposta
+function playSelectSound(isHot){
+  try{
+    const ctx=getAudioCtx();
+    const notes=isHot?[523.25,659.25,783.99]:[392,493.88,587.33]; // C5 E5 G5 / G4 B4 D5
+    notes.forEach((freq,i)=>{
+      const osc=ctx.createOscillator(),gain=ctx.createGain();
+      osc.connect(gain);gain.connect(ctx.destination);
+      osc.type='sine';osc.frequency.value=freq;
+      const t=ctx.currentTime+i*0.09;
+      gain.gain.setValueAtTime(0,t);
+      gain.gain.linearRampToValueAtTime(0.18,t+0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001,t+0.45);
+      osc.start(t);osc.stop(t+0.5);
+    });
+  }catch(e){}
+}
+
+// Soft whoosh — avançar pergunta
+function playNextSound(){
+  try{
+    const ctx=getAudioCtx();
+    const osc=ctx.createOscillator(),gain=ctx.createGain();
+    osc.connect(gain);gain.connect(ctx.destination);
+    osc.type='sine';
+    osc.frequency.setValueAtTime(300,ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(600,ctx.currentTime+0.18);
+    gain.gain.setValueAtTime(0.12,ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.3);
+    osc.start();osc.stop(ctx.currentTime+0.3);
+  }catch(e){}
+}
+
+// Celestial bell — revelar resultado
+function playRevealSound(){
+  try{
+    const ctx=getAudioCtx();
+    const melody=[523.25,659.25,783.99,1046.5,1318.5];
+    melody.forEach((freq,i)=>{
+      const osc=ctx.createOscillator(),gain=ctx.createGain();
+      osc.connect(gain);gain.connect(ctx.destination);
+      osc.type='sine';osc.frequency.value=freq;
+      const t=ctx.currentTime+i*0.13;
+      gain.gain.setValueAtTime(0,t);
+      gain.gain.linearRampToValueAtTime(0.2,t+0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001,t+0.8);
+      osc.start(t);osc.stop(t+0.85);
+    });
+  }catch(e){}
+}
+
+// Warm tap — hover CTA
+function playSoftTap(){
+  try{
+    const ctx=getAudioCtx();
+    const osc=ctx.createOscillator(),gain=ctx.createGain();
+    osc.connect(gain);gain.connect(ctx.destination);
+    osc.type='sine';osc.frequency.value=880;
+    gain.gain.setValueAtTime(0.08,ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.15);
+    osc.start();osc.stop(ctx.currentTime+0.15);
+  }catch(e){}
+}
+
+// CTA click — triumphant chord
+function playCtaSound(){
+  try{
+    const ctx=getAudioCtx();
+    const chord=[261.63,329.63,392,523.25];
+    chord.forEach((freq,i)=>{
+      const osc=ctx.createOscillator(),gain=ctx.createGain();
+      osc.connect(gain);gain.connect(ctx.destination);
+      osc.type='triangle';osc.frequency.value=freq;
+      gain.gain.setValueAtTime(0.15,ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+1.2);
+      osc.start();osc.stop(ctx.currentTime+1.2);
+    });
+  }catch(e){}
+}
+
+// ══ MUSIC PLAYER ══
+const audio=document.getElementById('bg-audio');
+let musicPlaying=false;
+
+function toggleMusic(){
+  getAudioCtx(); // unlock on first interaction
+  if(musicPlaying){
+    audio.pause();
+    document.getElementById('play-btn').textContent='▶';
+    document.getElementById('player-bars').classList.add('paused');
+    musicPlaying=false;
+    playSoftTap();
+  } else {
+    audio.volume=0.32;
+    audio.play().catch(()=>{});
+    document.getElementById('play-btn').textContent='⏸';
+    document.getElementById('player-bars').classList.remove('paused');
+    musicPlaying=true;
+    playSoftTap();
+  }
+}
+
+// auto-play on first any click anywhere
+document.addEventListener('click',function autoPlay(){
+  if(!musicPlaying){
+    audio.volume=0.32;
+    audio.play().then(()=>{
+      document.getElementById('play-btn').textContent='⏸';
+      document.getElementById('player-bars').classList.remove('paused');
+      musicPlaying=true;
+    }).catch(()=>{});
+  }
+  document.removeEventListener('click',autoPlay);
+},{once:true});
+
+// ══ FLOATING NOTES ══
+const noteSymbols=['♩','♪','♫','♬','🎵','🎶'];
+function spawnNote(){
+  const n=document.createElement('div');n.className='music-note';
+  n.textContent=noteSymbols[Math.floor(Math.random()*noteSymbols.length)];
+  n.style.left=Math.random()*100+'vw';n.style.bottom='-40px';
+  n.style.animationDuration=(8+Math.random()*10)+'s';
+  n.style.fontSize=(1+Math.random()*1.5)+'rem';
+  document.body.appendChild(n);setTimeout(()=>n.remove(),20000);
+}
+setInterval(spawnNote,2500);
+
+// ══ QUIZ DATA ══
+const questions=[
+  {
+    text:"Você busca músicas gospel principalmente para…",
+    options:[
+      {letter:"A",text:"Usar nos cultos e encontros da minha igreja",hot:true},
+      {letter:"B",text:"Ouvir em casa com minha família no dia a dia",hot:false},
+      {letter:"C",text:"Tocar como músico ou cantor no ministério de louvor",hot:true}
+    ]
+  },
+  {
+    text:"Como você encontra músicas gospel hoje?",
+    options:[
+      {letter:"A",text:"Fico horas procurando no YouTube e salvando uma por uma 😩",hot:true},
+      {letter:"B",text:"Tenho algumas salvas mas nunca acho quando preciso",hot:false},
+      {letter:"C",text:"Já tenho um acervo mas é desorganizado e incompleto",hot:false}
+    ]
+  },
+  {
+    text:"Já passou pela situação de chegar num culto ou momento de louvor e não achar aquela música especial que queria?",
+    options:[
+      {letter:"A",text:"Sim, acontece sempre e é frustrante demais!",hot:true},
+      {letter:"B",text:"Às vezes sim, mas me viro",hot:false},
+      {letter:"C",text:"Raramente, mas preferia ter tudo organizado",hot:false}
+    ]
+  },
+  {
+    text:"O que seria ideal pra você?",
+    options:[
+      {letter:"A",text:"Ter hinos antigos clássicos que minha geração ama",hot:false},
+      {letter:"B",text:"Ter só os lançamentos mais tocados de 2025 e 2026",hot:false},
+      {letter:"C",text:"Ter tudo: hinos antigos, atuais, infantis e lançamentos em um só lugar",hot:true}
+    ]
+  },
+  {
+    text:"Com que frequência você precisa de músicas gospel?",
+    options:[
+      {letter:"A",text:"Todo dia, é minha fonte de paz e adoração",hot:true},
+      {letter:"B",text:"Nos fins de semana e dias de culto",hot:false},
+      {letter:"C",text:"Às vezes, quando bate aquela saudade",hot:false}
+    ]
+  }
+];
+
+let current=0,answers=[],hotCount=0;
+
+// ══ START ══
+function startQuiz(){
+  playNextSound();
+  spawnParticlesBurst();
+  const intro=document.getElementById('screen-intro');
+  intro.classList.add('hiding');
+  setTimeout(()=>{
+    intro.style.display='none';
+    const quiz=document.getElementById('screen-quiz');
+    quiz.style.display='block';quiz.classList.add('entering');
+    renderQuestion();
+  },400);
+}
+
+// ══ RENDER ══
+function renderQuestion(){
+  const q=questions[current];
+  document.getElementById('q-current').textContent=current+1;
+  document.getElementById('q-number').textContent='PERGUNTA 0'+(current+1);
+  document.getElementById('q-text').textContent=q.text;
+  document.getElementById('progress-fill').style.width=((current+1)/5*100)+'%';
+  for(let i=1;i<=5;i++){
+    const d=document.getElementById('dot-'+i);
+    d.className='step-dot'+(i<current+1?' done':i===current+1?' active':'');
+  }
+  const list=document.getElementById('options-list');list.innerHTML='';
+  q.options.forEach((opt,i)=>{
+    const btn=document.createElement('button');btn.className='option-btn';
+    btn.innerHTML=`<span class="option-letter">${opt.letter}</span><span class="option-text">${opt.text}</span>`;
+    btn.addEventListener('mouseenter',playSoftTap);
+    btn.addEventListener('click',()=>selectOption(btn,i,opt.hot));
+    list.appendChild(btn);
+  });
+  const nb=document.getElementById('btn-next');
+  nb.className='btn-next';
+  nb.textContent=current===4?'Ver Meu Diagnóstico ✦':'Próxima Pergunta →';
+  nb.addEventListener('mouseenter',playSoftTap,{once:false});
+}
+
+// ══ SELECT ══
+function selectOption(btn,idx,isHot){
+  document.querySelectorAll('.option-btn').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  answers[current]=idx;
+  if(isHot)hotCount++;
+  playSelectSound(isHot);
+  spawnParticlesFrom(btn);
+  const nb=document.getElementById('btn-next');nb.className='btn-next visible';
+}
+
+// ══ NEXT ══
+function nextQuestion(){
+  if(answers[current]===undefined)return;
+  playNextSound();
+  if(current<4){
+    current++;
+    const card=document.getElementById('q-card');
+    card.style.animation='none';void card.offsetHeight;
+    card.style.animation='card-in 0.5s cubic-bezier(0.34,1.56,0.64,1) both';
+    renderQuestion();
+  } else {
+    showResult();
+  }
+}
+
+// ══ RESULT ══
+function showResult(){
+  const quiz=document.getElementById('screen-quiz');quiz.classList.add('hiding');
+  setTimeout(()=>{
+    quiz.style.display='none';
+    const res=document.getElementById('screen-result');
+    res.style.display='block';res.classList.add('entering');
+    buildResult();
+    setTimeout(()=>{document.querySelectorAll('.score-bar-fill').forEach(b=>{b.style.width=b.dataset.w+'%'})},600);
+    setTimeout(playRevealSound,200);
+    for(let i=0;i<6;i++)setTimeout(()=>spawnParticlesBurst(),i*200);
+    for(let i=0;i<14;i++)setTimeout(spawnNote,i*280);
+  },400);
+}
+
+function buildResult(){
+  const isHot=hotCount>=3;
+  document.getElementById('result-icon').textContent=isHot?'🙌':'🎶';
+  document.getElementById('result-badge').textContent=isHot?'✦ Amante do Louvor ✦':'✦ Caminhante da Fé ✦';
+  document.getElementById('result-title').textContent=isHot?"Você Vive para o Louvor!":"O Louvor Já Faz Parte da Sua Vida!";
+  document.getElementById('result-body').innerHTML=isHot
+    ?`🙌 <strong>Seu diagnóstico está pronto!</strong><br/><br/>
+      Você é um(a) amante do louvor de verdade. Busca música gospel no dia a dia e sabe o valor de ter tudo organizado.
+      Pensando exatamente em pessoas como você, foi criado o <em>Acervo Gospel Completo</em> com
+      <strong>+10.000 músicas</strong> — hinos antigos, atuais, infantis e os lançamentos de 2026,
+      tudo organizadinho no Google Drive, pronto pra acessar de qualquer celular, a qualquer hora, em qualquer lugar.`
+    :`🎶 <strong>Seu diagnóstico chegou!</strong><br/><br/>
+      Você já tem um caminho no louvor, mas ainda perde tempo procurando músicas espalhadas em vários aplicativos.
+      Com o <em>Acervo Gospel Completo</em>, isso acaba hoje: <strong>+10.000 músicas organizadas por categoria</strong>,
+      acessíveis a qualquer hora. É uma bênção que vai durar a vida toda!`;
+
+  const urgency=isHot?92:68,org=isHot?88:74,fe=isHot?96:82;
+  document.getElementById('score-bars').innerHTML=`
+    <div class="score-bar-row">
+      <span class="score-bar-name">Louvor Intenso</span>
+      <div class="score-bar-track"><div class="score-bar-fill fill-gold" data-w="${fe}" style="width:0"></div></div>
+      <span class="score-bar-pct">${fe}%</span>
+    </div>
+    <div class="score-bar-row">
+      <span class="score-bar-name">Necessidade</span>
+      <div class="score-bar-track"><div class="score-bar-fill fill-violet" data-w="${urgency}" style="width:0"></div></div>
+      <span class="score-bar-pct">${urgency}%</span>
+    </div>
+    <div class="score-bar-row">
+      <span class="score-bar-name">Falta Organização</span>
+      <div class="score-bar-track"><div class="score-bar-fill fill-rose" data-w="${org}" style="width:0"></div></div>
+      <span class="score-bar-pct">${org}%</span>
+    </div>`;
+
+  const items=[
+    {icon:"🎼",text:"5.000 Músicas Gospel Atuais"},
+    {icon:"📖",text:"5.000 Hinos Antigos Clássicos"},
+    {icon:"👶",text:"Músicas Infantis para Escola Dominical"},
+    {icon:"✨",text:"Bônus: Lançamentos 2026"},
+    {icon:"📱",text:"Acesso via Google Drive em qualquer celular"},
+    {icon:"🔑",text:"Acesso imediato após pagamento"}
+  ];
+  if(isHot)items.push({icon:"🏆",text:"Repertório ministerial completo incluso"});
+  document.getElementById('offer-includes').innerHTML=items.map(i=>`<div class="offer-item"><span class="offer-item-icon">${i.icon}</span><span>✅ ${i.text}</span></div>`).join('');
+  document.getElementById('urgency-text').textContent="⏳ Oferta por tempo limitado. Garanta agora!";
+
+  // sound on CTA hover
+  const ctaBtn=document.getElementById('btn-cta');
+  ctaBtn.addEventListener('mouseenter',playSoftTap);
+}
+
+// ══ PARTICLES ══
+function spawnParticlesFrom(el){
+  const rect=el.getBoundingClientRect(),cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
+  const colors=['#f0c040','#ffe080','#a855f7','#ffffff','#ffd700'];
+  for(let i=0;i<12;i++){
+    const p=document.createElement('div');p.className='particle';
+    const angle=Math.random()*Math.PI*2,dist=40+Math.random()*80;
+    p.style.cssText=`left:${cx}px;top:${cy}px;position:fixed;z-index:999;
+      width:${4+Math.random()*5}px;height:${4+Math.random()*5}px;
+      background:${colors[Math.floor(Math.random()*colors.length)]};
+      border-radius:50%;pointer-events:none;
+      --tx:${Math.cos(angle)*dist}px;--ty:${Math.sin(angle)*dist}px;
+      animation:particle-fly ${0.5+Math.random()*0.4}s ease-out forwards;`;
+    document.body.appendChild(p);setTimeout(()=>p.remove(),1000);
+  }
+}
+function spawnParticlesBurst(){
+  const colors=['#f0c040','#ffe080','#a855f7','#ffffff','#ffd700','#f43f5e'];
+  for(let i=0;i<20;i++){
+    const p=document.createElement('div');p.className='particle';
+    const angle=Math.random()*Math.PI*2,dist=60+Math.random()*180;
+    const cx=innerWidth/2,cy=innerHeight/2;
+    p.style.cssText=`left:${cx}px;top:${cy}px;position:fixed;z-index:999;
+      width:${4+Math.random()*8}px;height:${4+Math.random()*8}px;
+      background:${colors[Math.floor(Math.random()*colors.length)]};
+      border-radius:50%;pointer-events:none;
+      --tx:${Math.cos(angle)*dist}px;--ty:${Math.sin(angle)*dist}px;
+      animation:particle-fly ${0.6+Math.random()*0.6}s ease-out forwards;`;
+    document.body.appendChild(p);setTimeout(()=>p.remove(),1500);
+  }
+}
+</script>
+</body>
+</html>
